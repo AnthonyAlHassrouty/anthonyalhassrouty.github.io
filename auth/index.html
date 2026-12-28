@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>UpSkills Learning</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 30rem; margin: 2.5rem auto; padding: 0 1.25rem; line-height: 1.5; color: #1f2933; }
+    h1 { font-size: 1.4rem; margin-bottom: .25rem; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: .65rem; margin-top: .3rem; font-size: 1rem; border: 1px solid #9aa5b1; border-radius: 6px; }
+    button, .app { display: block; width: 100%; box-sizing: border-box; margin-top: 1.25rem; padding: .75rem; font-size: 1rem;
+                   border-radius: 6px; border: 0; background: #1d4ed8; color: #fff; text-align: center; text-decoration: none; cursor: pointer; }
+    .app { background: #0f766e; }
+    .note { color: #52606d; font-size: .95rem; }
+    .error { color: #b91c1c; }
+    .ok { color: #166534; }
+    [hidden] { display: none !important; }
+  </style>
+  <!-- Supabase client; the key below is the project's public (publishable) key, the same one the app ships -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+</head>
+<body>
+  <h1 id="title"></h1>
+  <p id="intro" class="note"></p>
+
+  <a id="open-app" class="app" hidden></a>
+
+  <form id="form" hidden>
+    <label for="pw" id="pw-label"></label>
+    <input id="pw" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="pw2" id="pw2-label"></label>
+    <input id="pw2" type="password" autocomplete="new-password" minlength="8" required>
+    <button id="save" type="submit"></button>
+  </form>
+
+  <p id="message" role="status" aria-live="polite"></p>
+
+  <script>
+    const SUPABASE_URL = "https://yuticfyuucodmcjvppus.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WkpwVRyLFwQwZXgNY-5Big_SXYJqVuU";
+    const APP_PACKAGE = "com.example.upskills_learning";
+    const APP_SCHEME = "com.example.upskillslearning";
+
+    const T = {
+      en: {
+        invite: "Set your password", recovery: "Choose a new password", signup: "Confirm your email",
+        introSet: "Your UpSkills Learning account is ready. Choose a password to sign in to the app.",
+        introSignup: "Confirm your email address to finish creating your account.",
+        openApp: "Open in the UpSkills app", pw: "New password (at least 8 characters)", pw2: "Repeat the password",
+        save: "Save password", confirm: "Confirm my email",
+        mismatch: "The two passwords are different.", short: "Use at least 8 characters.",
+        done: "Password saved. Open the UpSkills app and sign in with your email and this password.",
+        confirmed: "Email confirmed. You can now sign in to the UpSkills app.",
+        bad: "This link is not valid or has expired. Ask for a new one from the app (Forgot password).",
+        missing: "This link is incomplete. Open the latest email again.",
+      },
+      ar: {
+        invite: "عيّن كلمة المرور", recovery: "اختر كلمة مرور جديدة", signup: "أكّد بريدك الإلكتروني",
+        introSet: "حسابك في UpSkills Learning جاهز. اختر كلمة مرور لتسجيل الدخول إلى التطبيق.",
+        introSignup: "أكّد عنوان بريدك الإلكتروني لإكمال إنشاء حسابك.",
+        openApp: "افتح في تطبيق UpSkills", pw: "كلمة المرور الجديدة (8 أحرف على الأقل)", pw2: "أعد كتابة كلمة المرور",
+        save: "احفظ كلمة المرور", confirm: "أكّد بريدي الإلكتروني",
+        mismatch: "كلمتا المرور غير متطابقتين.", short: "استخدم 8 أحرف على الأقل.",
+        done: "تم حفظ كلمة المرور. افتح تطبيق UpSkills وسجّل الدخول ببريدك الإلكتروني وكلمة المرور هذه.",
+        confirmed: "تم تأكيد البريد الإلكتروني. يمكنك الآن تسجيل الدخول إلى تطبيق UpSkills.",
+        bad: "هذا الرابط غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا من التطبيق (نسيت كلمة المرور).",
+        missing: "هذا الرابط غير مكتمل. افتح آخر رسالة بريد إلكتروني مرة أخرى.",
+      },
+      fr: {
+        invite: "Définissez votre mot de passe", recovery: "Choisissez un nouveau mot de passe", signup: "Confirmez votre e-mail",
+        introSet: "Votre compte UpSkills Learning est prêt. Choisissez un mot de passe pour vous connecter à l'application.",
+        introSignup: "Confirmez votre adresse e-mail pour terminer la création du compte.",
+        openApp: "Ouvrir dans l'application UpSkills", pw: "Nouveau mot de passe (8 caractères minimum)", pw2: "Répétez le mot de passe",
+        save: "Enregistrer le mot de passe", confirm: "Confirmer mon e-mail",
+        mismatch: "Les deux mots de passe sont différents.", short: "Utilisez au moins 8 caractères.",
+        done: "Mot de passe enregistré. Ouvrez l'application UpSkills et connectez-vous avec votre e-mail et ce mot de passe.",
+        confirmed: "E-mail confirmé. Vous pouvez maintenant vous connecter à l'application UpSkills.",
+        bad: "Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis l'application (Mot de passe oublié).",
+        missing: "Ce lien est incomplet. Ouvrez à nouveau le dernier e-mail.",
+      },
+    };
+
+    const params = new URLSearchParams(location.search);
+    const lang = (params.get("lang") || navigator.language || "en").slice(0, 2);
+    const t = T[lang] || T.en;
+    document.documentElement.lang = T[lang] ? lang : "en";
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+
+    const tokenHash = params.get("token_hash");
+    const type = params.get("type") || "invite";
+    const $ = (id) => document.getElementById(id);
+    const say = (text, cls) => { $("message").textContent = text; $("message").className = cls || ""; };
+
+    $("title").textContent = t[type] || t.invite;
+    $("intro").textContent = type === "signup" || type === "email" ? t.introSignup : t.introSet;
+    $("pw-label").textContent = t.pw;
+    $("pw2-label").textContent = t.pw2;
+
+    if (!tokenHash) {
+      say(t.missing, "error");
+    } else {
+      // On Android, offer to open the app with the same link (the app verifies it itself)
+      if (/Android/i.test(navigator.userAgent)) {
+        const query = `token_hash=${encodeURIComponent(tokenHash)}&type=${encodeURIComponent(type)}`;
+        const a = $("open-app");
+        a.href = `intent://login-callback?${query}#Intent;scheme=${APP_SCHEME};package=${APP_PACKAGE};end`;
+        a.textContent = t.openApp;
+        a.hidden = false;
+      }
+
+      const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+
+      if (type === "signup" || type === "email") {
+        $("save").textContent = t.confirm;
+        $("pw").required = $("pw2").required = false;
+        $("pw").parentNode.removeChild($("pw-label"));
+        $("pw").remove(); $("pw2-label").remove(); $("pw2").remove();
+      } else {
+        $("save").textContent = t.save;
+      }
+      $("form").hidden = false;
+
+      $("form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const needsPassword = !!$("pw");
+        if (needsPassword) {
+          if ($("pw").value.length < 8) return say(t.short, "error");
+          if ($("pw").value !== $("pw2").value) return say(t.mismatch, "error");
+        }
+        $("save").disabled = true;
+        // The link can be used once: it is checked only now, when the person submits
+        const { error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
+        if (error) { $("save").disabled = false; return say(t.bad, "error"); }
+        if (needsPassword) {
+          const res = await client.auth.updateUser({ password: $("pw").value });
+          if (res.error) { $("save").disabled = false; return say(res.error.message, "error"); }
+        }
+        await client.auth.signOut();
+        $("form").hidden = true;
+        $("open-app").hidden = true;
+        say(needsPassword ? t.done : t.confirmed, "ok");
+      });
+    }
+  </script>
+</body>
+</html>
