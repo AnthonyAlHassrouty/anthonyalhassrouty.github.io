@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.upskills_learning",
+      "sha256_cert_fingerprints": [
+        "26:0B:4B:82:13:24:CA:16:58:5D:62:75:03:DF:25:0C:67:8B:E8:E7:F7:F2:50:D6:2D:F5:08:08:49:81:C0:94"
+      ]
+    }
+  }
+]
