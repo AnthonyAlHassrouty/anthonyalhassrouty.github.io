@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>UpSkills Learning · security check</title>
+  <!-- Cloudflare Turnstile bot check for the app's first-time application form (brief R5).
+       The app shows this page in a web view and receives the token through the
+       TurnstileBridge JavaScript channel; the server verifies it with the secret key.
+       Query: ?sitekey=<public site key>&lang=en|ar|fr -->
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; }
+    #widget { display: flex; justify-content: center; }
+    #note { font: 14px system-ui, sans-serif; color: #444; text-align: center; margin: 8px; }
+  </style>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
+</head>
+<body>
+  <div id="widget"></div>
+  <p id="note" hidden>This check is used inside the UpSkills Learning app.</p>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const sitekey = params.get("sitekey") || "";
+    const lang = ["en", "ar", "fr"].includes(params.get("lang")) ? params.get("lang") : "auto";
+    if (lang === "ar") document.documentElement.dir = "rtl";
+    if (lang !== "auto") document.documentElement.lang = lang;
+
+    function send(message) {
+      if (window.TurnstileBridge) window.TurnstileBridge.postMessage(JSON.stringify(message));
+    }
+    if (!window.TurnstileBridge) document.getElementById("note").hidden = false;
+
+    let widgetId = null;
+    window.onTurnstileLoad = function () {
+      if (!sitekey) { send({ type: "error", code: "no_sitekey" }); return; }
+      widgetId = turnstile.render("#widget", {
+        sitekey: sitekey,
+        language: lang,
+        size: "flexible",
+        theme: "light",
+        action: "training_registration",
+        callback: (token) => send({ type: "token", token: token }),
+        "expired-callback": () => send({ type: "expired" }),
+        "timeout-callback": () => send({ type: "expired" }),
+        "error-callback": (code) => { send({ type: "error", code: String(code) }); return true; },
+      });
+      send({ type: "ready" });
+    };
+    // Tokens work once: the app calls this after every attempt to send the form
+    window.resetTurnstile = function () { if (widgetId !== null) turnstile.reset(widgetId); };
+  </script>
+</body>
+</html>
